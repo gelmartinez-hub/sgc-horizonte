@@ -1,13 +1,291 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>sgc-app</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SGC Horizonte Real PH</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+.nav-item.active{background:#1e2a3a;color:#38bdf8;border-left-color:#38bdf8}
+.nav-item .tag{font-size:.7rem;opacity:.6;min-width:16px}
+main{flex:1;overflow-y:auto;padding:2rem}
+.section{display:none}
+.section.active{display:block}
+h1{font-size:1.75rem;font-weight:800;margin-bottom:.5rem}
+h1 span{color:#38bdf8}
+.subtitle{color:#64748b;margin-bottom:2rem;font-size:.9rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.25rem;margin-bottom:2rem}
+.card{background:#161b27;border:1px solid #1e2a3a;border-radius:12px;padding:1.5rem}
+.card h3{font-size:.875rem;color:#64748b;margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.05em}
+.card .val{font-size:2rem;font-weight:800;color:#38bdf8}
+.card .meta{font-size:.8rem;color:#64748b;margin-top:.25rem}
+.kpi-bar{height:8px;background:#1e2a3a;border-radius:4px;margin-top:1rem;overflow:hidden}
+.kpi-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#38bdf8,#818cf8)}
+.doc-viewer{background:#161b27;border:1px solid #1e2a3a;border-radius:12px;padding:2rem;line-height:1.7}
+.doc-viewer h1,.doc-viewer h2,.doc-viewer h3{margin:1rem 0 .5rem;color:#38bdf8}
+.doc-viewer table{border-collapse:collapse;width:100%;margin:1rem 0}
+.doc-viewer th,.doc-viewer td{border:1px solid #1e2a3a;padding:.5rem .75rem;font-size:.875rem}
+.doc-viewer th{background:#1e2a3a;color:#38bdf8}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:400px;opacity:.3;text-align:center}
+.empty svg{margin-bottom:1rem}
+form .group{margin-bottom:1rem}
+label{display:block;font-size:.8rem;color:#64748b;margin-bottom:.4rem;text-transform:uppercase;letter-spacing:.05em}
+input,select,textarea{width:100%;background:#1e2a3a;border:1px solid #2d3748;border-radius:8px;padding:.6rem 1rem;color:#e2e8f0;font-size:.9rem;outline:none}
+input:focus,select:focus,textarea:focus{border-color:#38bdf8}
+.btn{background:linear-gradient(135deg,#38bdf8,#818cf8);border:none;color:#fff;padding:.7rem 1.5rem;border-radius:8px;cursor:pointer;font-weight:600;font-size:.9rem;margin-top:.5rem}
+.badge{display:inline-block;padding:.2rem .6rem;border-radius:9999px;font-size:.7rem;font-weight:600}
+.badge.open{background:#f59e0b22;color:#f59e0b}
+.badge.done{background:#10b98122;color:#10b981}
+.badge.late{background:#ef444422;color:#ef4444}
+.pqrs-row{background:#161b27;border:1px solid #1e2a3a;border-radius:8px;padding:1rem;margin-bottom:.75rem;display:flex;justify-content:space-between;align-items:center}
+.success-msg{color:#10b981;font-size:.875rem;margin-top:.75rem}
+.divider{height:1px;background:#1e2a3a;margin:.5rem 1.5rem}
+.section-label{font-size:.65rem;text-transform:uppercase;letter-spacing:.1em;color:#475569;padding:.5rem 1.5rem .25rem}
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="logo">
+    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    SGC Horizonte
+  </div>
+  <nav>
+    <div class="nav-item active" onclick="show('dashboard')">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="show('docs')">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
+      Documentación
+    </div>
+    <div class="nav-item" onclick="show('pqrs')">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Gestión PQRS
+    </div>
+    <div class="nav-item" onclick="show('mant')">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>
+      Mantenimiento
+    </div>
+  </nav>
+</div>
+
+<main>
+<!-- DASHBOARD -->
+<div id="dashboard" class="section active">
+  <h1>Panel de <span>Control</span></h1>
+  <p class="subtitle">Sistema de Gestión de Calidad ISO 9001:2015 — Residencial Horizonte Real PH</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Implementación SGC</h3>
+      <div class="val">87%</div>
+      <div class="meta">48 de 55 requisitos cubiertos</div>
+      <div class="kpi-bar"><div class="kpi-fill" style="width:87%"></div></div>
+    </div>
+    <div class="card">
+      <h3>PQRS Abiertas</h3>
+      <div class="val">12</div>
+      <div class="meta">3 requieren atención inmediata</div>
+    </div>
+    <div class="card">
+      <h3>Satisfacción</h3>
+      <div class="val">4.2<span style="font-size:1rem;color:#64748b">/5</span></div>
+      <div class="meta">Última encuesta: May 2026</div>
+    </div>
+    <div class="card">
+      <h3>Próximo Mantenimiento</h3>
+      <div class="val" style="font-size:1rem;margin-top:.5rem">Ascensores T1</div>
+      <div class="meta">Programado: 20 Mayo 2026</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Documentos en el sistema</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;margin-top:1rem">
+      <div style="text-align:center"><div style="font-size:1.5rem;font-weight:800;color:#38bdf8">8</div><div style="font-size:.8rem;color:#64748b">Políticas</div></div>
+      <div style="text-align:center"><div style="font-size:1.5rem;font-weight:800;color:#818cf8">14</div><div style="font-size:.8rem;color:#64748b">Procedimientos</div></div>
+      <div style="text-align:center"><div style="font-size:1.5rem;font-weight:800;color:#34d399">4</div><div style="font-size:.8rem;color:#64748b">Instructivos</div></div>
+      <div style="text-align:center"><div style="font-size:1.5rem;font-weight:800;color:#fb923c">25</div><div style="font-size:.8rem;color:#64748b">Formatos</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- DOCS -->
+<div id="docs" class="section">
+  <h1><span>Documentación</span> SGC</h1>
+  <p class="subtitle">48 documentos controlados — ISO 9001:2015</p>
+  <div style="display:grid;grid-template-columns:280px 1fr;gap:1.5rem">
+    <div style="background:#161b27;border:1px solid #1e2a3a;border-radius:12px;overflow:hidden">
+      <div style="padding:1rem 1.25rem;border-bottom:1px solid #1e2a3a;font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;color:#64748b">Seleccionar documento</div>
+      <div id="docList" style="overflow-y:auto;max-height:75vh"></div>
+    </div>
+    <div id="docContent">
+      <div class="empty">
+        <svg width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
+        <p>Selecciona un documento para ver su contenido</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PQRS -->
+<div id="pqrs" class="section">
+  <h1>Gestión de <span>PQRS</span></h1>
+  <p class="subtitle">Peticiones, Quejas, Reclamos y Sugerencias</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
+    <div class="card">
+      <h3>Nueva Solicitud</h3>
+      <form onsubmit="submitPQRS(event)" style="margin-top:1rem">
+        <div class="group"><label>Tipo</label><select id="tipo"><option>Petición</option><option>Queja</option><option>Reclamo</option><option>Sugerencia</option></select></div>
+        <div class="group"><label>Unidad (Apto)</label><input id="unidad" placeholder="Ej: Torre 1 - 402" required></div>
+        <div class="group"><label>Nombre</label><input id="nombre" placeholder="Su nombre completo"></div>
+        <div class="group"><label>Descripción</label><textarea id="desc" rows="4" placeholder="Describa su solicitud..." required></textarea></div>
+        <button class="btn" type="submit">Radicar Solicitud</button>
+        <div id="pqrsMsg"></div>
+      </form>
+    </div>
+    <div class="card">
+      <h3>Solicitudes Recientes</h3>
+      <div id="pqrsList" style="margin-top:1rem"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MANTENIMIENTO -->
+<div id="mant" class="section">
+  <h1>Plan de <span>Mantenimiento</span></h1>
+  <p class="subtitle">Control de activos y mantenimientos programados</p>
+  <div class="grid">
+    <div class="card"><h3>Programados</h3><div class="val">8</div><div class="meta">Este mes</div></div>
+    <div class="card"><h3>Ejecutados</h3><div class="val">5</div><div class="meta">Cumplimiento: 62%</div></div>
+    <div class="card"><h3>Vencidos</h3><div class="val" style="color:#ef4444">1</div><div class="meta">Requiere acción</div></div>
+  </div>
+  <div class="card" style="margin-top:0">
+    <h3>Calendario de Mantenimientos</h3>
+    <table style="width:100%;border-collapse:collapse;margin-top:1rem;font-size:.875rem">
+      <tr style="background:#1e2a3a"><th style="padding:.6rem 1rem;text-align:left">Equipo/Área</th><th style="padding:.6rem 1rem;text-align:left">Fecha</th><th style="padding:.6rem 1rem;text-align:left">Responsable</th><th style="padding:.6rem 1rem;text-align:left">Estado</th></tr>
+      <tr style="border-bottom:1px solid #1e2a3a"><td style="padding:.6rem 1rem">Ascensores Torre 1</td><td style="padding:.6rem 1rem">20 May 2026</td><td style="padding:.6rem 1rem">TecnoLift S.A.</td><td style="padding:.6rem 1rem"><span class="badge open">Pendiente</span></td></tr>
+      <tr style="border-bottom:1px solid #1e2a3a"><td style="padding:.6rem 1rem">Planta Eléctrica</td><td style="padding:.6rem 1rem">15 May 2026</td><td style="padding:.6rem 1rem">ElectroPH</td><td style="padding:.6rem 1rem"><span class="badge done">Ejecutado</span></td></tr>
+      <tr style="border-bottom:1px solid #1e2a3a"><td style="padding:.6rem 1rem">Tanques de Agua</td><td style="padding:.6rem 1rem">10 May 2026</td><td style="padding:.6rem 1rem">AguaLimpia</td><td style="padding:.6rem 1rem"><span class="badge done">Ejecutado</span></td></tr>
+      <tr style="border-bottom:1px solid #1e2a3a"><td style="padding:.6rem 1rem">Piscina</td><td style="padding:.6rem 1rem">01 May 2026</td><td style="padding:.6rem 1rem">AquaClear</td><td style="padding:.6rem 1rem"><span class="badge late">Vencido</span></td></tr>
+      <tr><td style="padding:.6rem 1rem">Zonas Verdes</td><td style="padding:.6rem 1rem">25 May 2026</td><td style="padding:.6rem 1rem">JardinPH</td><td style="padding:.6rem 1rem"><span class="badge open">Pendiente</span></td></tr>
+    </table>
+  </div>
+</div>
+</main>
+
+<script>
+const docs=[
+  {g:'📋 Políticas',items:[
+    {id:'SGC-POL-001_Politica_de_Calidad.md',t:'Política de Calidad'},
+    {id:'SGC-OBJ-001_Objetivos_y_Alcance.md',t:'Objetivos y Alcance'},
+    {id:'SGC-PLN-001_Gestion_Riesgos.md',t:'Plan de Riesgos'},
+    {id:'MAN-001_Manual_Convivencia.md',t:'Manual de Convivencia'},
+    {id:'POL-SEG-001_Politica_Seguridad_Informacion.md',t:'Política Seg. Información'},
+    {id:'POL-SST-001_Politica_Seguridad_Salud_Trabajo.md',t:'Política SST'},
+    {id:'POL-AMB-001_Politica_Ambiental.md',t:'Política Ambiental'},
+    {id:'POL-ETI-001_Politica_Etica_Anticorrupcion.md',t:'Política Ética'}
+  ]},
+  {g:'⚙️ Procedimientos',items:[
+    {id:'PRC-OPS-001_Gestion_PQRS.md',t:'Gestión PQRS'},
+    {id:'PRC-OPS-002_Mantenimiento.md',t:'Mantenimiento'},
+    {id:'PRC-FIN-001_Gestion_Cartera.md',t:'Gestión Cartera'},
+    {id:'SOP-COM-001_Comunicaciones.md',t:'Comunicaciones'},
+    {id:'SOP-COM-002_Compras_Contratacion.md',t:'Compras'},
+    {id:'SOP-RHH-001_Capacitacion_Competencia.md',t:'Capacitación RRHH'},
+    {id:'SOP-CAL-001_Satisfaccion_Indicadores.md',t:'Satisfacción e Indicadores'},
+    {id:'PRC-APO-001_Control_Documentos.md',t:'Control Documentos'},
+    {id:'PRC-APO-002_Proveedores.md',t:'Proveedores'},
+    {id:'PRC-EVA-001_Auditoria_Interna.md',t:'Auditoría Interna'},
+    {id:'PRC-MEJ-001_No_Conformidades.md',t:'No Conformidades'}
+  ]},
+  {g:'📖 Instructivos',items:[
+    {id:'WI-SEG-001_Operacion_CCTV.md',t:'Operación CCTV'},
+    {id:'WI-SEG-002_Control_Ingreso_Visitantes.md',t:'Control Visitantes'},
+    {id:'WI-EME-001_Protocolo_Emergencia.md',t:'Protocolo Emergencias'},
+    {id:'WI-OPS-001_Rutina_Aseo_Desinfeccion.md',t:'Rutina de Aseo'}
+  ]},
+  {g:'📝 Formatos',items:[
+    {id:'FOR-OPS-003_Acta_Asamblea.md',t:'Acta de Asamblea'},
+    {id:'FOR-SEC-001_Control_Visitantes.md',t:'Control Visitantes'},
+    {id:'FOR-SEG-001_Bitacora_Vigilancia.md',t:'Bitácora Vigilancia'},
+    {id:'FOR-SEG-002_Autorizacion_Datos_Personales.md',t:'Autorización Datos'},
+    {id:'FOR-COM-001_Circular_Oficial.md',t:'Circular Oficial'},
+    {id:'FOR-COM-002_Citacion_Asamblea.md',t:'Citación Asamblea'},
+    {id:'FOR-COM-005_Solicitud_Compra.md',t:'Solicitud Compra'},
+    {id:'FOR-COM-006_Cuadro_Comparativo.md',t:'Cuadro Comparativo'},
+    {id:'FOR-COM-007_Orden_Compra.md',t:'Orden de Compra'},
+    {id:'FOR-RHH-001_Perfil_Cargo.md',t:'Perfil de Cargo'},
+    {id:'FOR-RHH-002_Acta_Induccion.md',t:'Acta Inducción'},
+    {id:'FOR-RHH-003_Plan_Anual_Capacitacion.md',t:'Plan Capacitación'},
+    {id:'FOR-CAL-001_Encuesta_Satisfaccion.md',t:'Encuesta Satisfacción'},
+    {id:'FOR-CAL-002_Acta_Revision_Direccion.md',t:'Revisión Dirección'},
+    {id:'FOR-EME-001_Reporte_Emergencia.md',t:'Reporte Emergencia'},
+    {id:'FOR-EME-002_Verificacion_Post_Sismo.md',t:'Post-Sismo'},
+    {id:'FOR-OPS-005_Checklist_Aseo.md',t:'Checklist Aseo'},
+    {id:'SGC-LIS-001_Listado_Maestro.md',t:'Listado Maestro'}
+  ]}
+];
+
+const pqrsSample=[
+  {id:'045',tipo:'Reclamo',unidad:'Apto 201',estado:'open',label:'En Trámite'},
+  {id:'044',tipo:'Petición',unidad:'Apto 502',estado:'done',label:'Resuelto'},
+  {id:'043',tipo:'Queja',unidad:'Apto 303',estado:'late',label:'Vencido'}
+];
+
+function buildDocList(){
+  const el=document.getElementById('docList');
+  docs.forEach(g=>{
+    el.innerHTML+=`<div style="padding:.5rem 1rem .25rem;font-size:.65rem;text-transform:uppercase;letter-spacing:.1em;color:#475569">${g.g}</div>`;
+    g.items.forEach(d=>{
+      el.innerHTML+=`<div class="nav-item" onclick="loadDoc('${d.id}',this)" style="padding:.55rem 1.25rem;font-size:.8rem">${d.t}</div>`;
+    });
+    el.innerHTML+=`<div style="height:1px;background:#1e2a3a;margin:.25rem 0"></div>`;
+  });
+}
+
+function loadDoc(id,el){
+  document.querySelectorAll('#docList .nav-item').forEach(e=>e.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('docContent').innerHTML='<div style="text-align:center;padding:3rem;color:#64748b">Cargando...</div>';
+  fetch('docs/'+id)
+    .then(r=>r.text())
+    .then(t=>{
+      document.getElementById('docContent').innerHTML=`<div class="doc-viewer">${marked.parse(t)}</div>`;
+    })
+    .catch(()=>{
+      document.getElementById('docContent').innerHTML='<div class="card" style="color:#ef4444">No se pudo cargar el documento. Asegúrate de que los archivos .md estén en la carpeta /docs/</div>';
+    });
+}
+
+function buildPQRS(){
+  const el=document.getElementById('pqrsList');
+  pqrsSample.forEach(p=>{
+    el.innerHTML+=`<div class="pqrs-row"><div><strong>#${p.id} — ${p.tipo}</strong><div style="font-size:.75rem;color:#64748b;margin-top:.25rem">${p.unidad}</div></div><span class="badge ${p.estado}">${p.label}</span></div>`;
+  });
+}
+
+let counter=46;
+function submitPQRS(e){
+  e.preventDefault();
+  counter++;
+  const tipo=document.getElementById('tipo').value;
+  const unidad=document.getElementById('unidad').value;
+  document.getElementById('pqrsMsg').innerHTML=`<div class="success-msg">✔ Solicitud radicada. Número: #${counter}</div>`;
+  const list=document.getElementById('pqrsList');
+  list.innerHTML=`<div class="pqrs-row"><div><strong>#${counter} — ${tipo}</strong><div style="font-size:.75rem;color:#64748b;margin-top:.25rem">${unidad}</div></div><span class="badge open">Nuevo</span></div>`+list.innerHTML;
+  e.target.reset();
+}
+
+function show(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+buildDocList();
+buildPQRS();
+</script>
+</body>
 </html>
+
